@@ -75,6 +75,13 @@ export class Evernote implements IFileProvider {
           attachments: [],
           notebooks: [notebook]
         };
+        if (enNote.reminderTime && !enNote.reminderDone) {
+          note.reminder = {
+            title: note.title || "Reminder",
+            date: enNote.reminderTime.getTime(),
+            mode: "once"
+          };
+        }
         if (enNote.content) {
           const elementHandler = new ElementHandler(
             note,
