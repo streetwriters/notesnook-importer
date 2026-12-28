@@ -46,6 +46,8 @@ const VALID_TAGS = [
   "content",
   "source-application",
   "source",
+  "reminder-time",
+  "reminder-done-time",
 
   // resource
   "data",
@@ -71,6 +73,7 @@ export async function* parse(enex: ReadableStream<string> | string) {
 
         if (name === "note")
           state.note = { tags: [], resources: [], tasks: [] };
+        if (name === "note-attributes") state.inNoteAttributes = true;
         if (name === "resource") state.resource = {};
         if (name === "task") state.task = {};
         if (VALID_TAGS.includes(name)) state.ignore = false;
@@ -82,6 +85,16 @@ export async function* parse(enex: ReadableStream<string> | string) {
             state.note.created = ISO8601DateTime.toDate(state.text);
           if (name === "updated")
             state.note.updated = ISO8601DateTime.toDate(state.text);
+          if (name === "note-attributes") state.inNoteAttributes = false;
+          if (state.inNoteAttributes && name === "reminder-time") {
+            const value = state.text.trim();
+            const date = ISO8601DateTime.toDate(value);
+            // Reject invalid dates that Date.parse rolls into the next month.
+            if (date && date.toISOString().replace(/[-:]|\.000/g, "") === value)
+              state.note.reminderTime = date;
+          }
+          if (state.inNoteAttributes && name === "reminder-done-time")
+            state.note.reminderDone = !!state.text.trim();
           if (name === "tag") state.note.tags.push(state.text);
           if (name === "content") state.note.content = state.text;
           if (name === "resource" && state.resource) {
@@ -171,6 +184,7 @@ export * from "./src/types";
 
 type ParseState = {
   note?: Note;
+  inNoteAttributes?: boolean;
   resource?: Resource;
   task?: Task;
   ignore: boolean;
