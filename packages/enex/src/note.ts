@@ -24,6 +24,8 @@ export type Note = {
   title?: string;
   created?: Date | null;
   updated?: Date | null;
+  reminderTime?: Date;
+  reminderDone?: boolean;
   tags: string[];
   content?: string;
   source?: string;
